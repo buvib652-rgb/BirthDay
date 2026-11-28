@@ -82,6 +82,47 @@ export async function deleteGalleryPhoto(id, token) {
   return await res.json();
 }
 
+/**
+ * Fetch uploaded video memories
+ */
+export async function fetchVideos() {
+  try {
+    const res = await fetch(`${API_BASE_URL}/videos`);
+    if (!res.ok) return null;
+    return await res.json();
+  } catch (err) {
+    console.warn('API fetchVideos error:', err);
+    return null;
+  }
+}
+
+/**
+ * Upload a video memory from the Admin Dashboard
+ */
+export async function uploadVideo(formData, token) {
+  const res = await fetch(`${API_BASE_URL}/videos`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+    body: formData,
+  });
+  return await res.json();
+}
+
+/**
+ * Delete a video memory from the Admin Dashboard
+ */
+export async function deleteVideo(id, token) {
+  const res = await fetch(`${API_BASE_URL}/videos/${id}`, {
+    method: 'DELETE',
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+  return await res.json();
+}
+
 
 /**
  * Save Website Configurations from Admin Dashboard

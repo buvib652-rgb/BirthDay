@@ -8,6 +8,9 @@ import {
   fetchGalleryPhotos,
   uploadGalleryPhoto,
   deleteGalleryPhoto,
+  fetchVideos,
+  uploadVideo,
+  deleteVideo,
   fetchMusicTrack,
   uploadMusicTrack,
   deleteMusicTrack,
@@ -81,6 +84,13 @@ export default function AdminDashboard() {
   const [photos, setPhotos] = useState([]);
   const [deletingPhotoId, setDeletingPhotoId] = useState(null);
 
+  // Video memories form state
+  const [videoFile, setVideoFile] = useState(null);
+  const [videoTitle, setVideoTitle] = useState('Our Memory');
+  const [videoStatus, setVideoStatus] = useState('');
+  const [videos, setVideos] = useState([]);
+  const [deletingVideoId, setDeletingVideoId] = useState(null);
+
   // Background Music form state
   const [musicFile, setMusicFile] = useState(null);
   const [songTitle, setSongTitle] = useState('Our Song');
@@ -106,6 +116,7 @@ export default function AdminDashboard() {
       loadSettings();
       loadLetter();
       loadPhotos();
+      loadVideos();
       loadMusic();
       loadVoice();
       loadTimeline();
@@ -438,6 +449,93 @@ export default function AdminDashboard() {
       alert('Delete failed. Please check your connection.');
     } finally {
       setDeletingPhotoId(null);
+    }
+  };
+
+  const loadVideos = async () => {
+    try {
+      const data = await fetchVideos();
+      if (data && data.success && Array.isArray(data.videos)) {
+        setVideos(data.videos);
+      }
+    } catch (err) {
+      console.error('Load videos error:', err);
+    }
+  };
+
+  const handleVideoFileChange = (e) => {
+    const file = e.target.files?.[0] || null;
+    if (!file) {
+      setVideoFile(null);
+      return;
+    }
+
+    const supportedFormat = /\.(mp4|mov|avi|webm)$/i.test(file.name);
+    if (!supportedFormat || !file.type.startsWith('video/')) {
+      setVideoStatus('Choose an MP4, MOV, AVI, or WEBM video file.');
+      setVideoFile(null);
+      e.target.value = '';
+      return;
+    }
+
+    if (file.size > 200 * 1024 * 1024) {
+      setVideoStatus('Video must be 200 MB or smaller.');
+      setVideoFile(null);
+      e.target.value = '';
+      return;
+    }
+
+    setVideoFile(file);
+    setVideoStatus('');
+  };
+
+  const handleUploadVideo = async (e) => {
+    e.preventDefault();
+    if (!videoFile) {
+      setVideoStatus('Select a video file before uploading.');
+      return;
+    }
+
+    setVideoStatus('Uploading video...');
+    const form = e.currentTarget;
+    const formData = new FormData();
+    formData.append('video', videoFile);
+    formData.append('title', videoTitle.trim() || 'Our Memory');
+
+    try {
+      const data = await uploadVideo(formData, token);
+      if (data && data.success && data.video) {
+        setVideoStatus('Video uploaded successfully!');
+        setVideoFile(null);
+        setVideoTitle('Our Memory');
+        form.reset();
+        await loadVideos();
+      } else {
+        setVideoStatus(data?.message || 'Video upload failed.');
+      }
+    } catch (err) {
+      console.error('Video upload error:', err);
+      setVideoStatus('Video upload failed. Check your connection and try again.');
+    }
+  };
+
+  const handleDeleteVideo = async (video) => {
+    if (!video._id || !window.confirm('Delete this video memory?')) return;
+
+    setDeletingVideoId(video._id);
+    setVideoStatus('');
+    try {
+      const data = await deleteVideo(video._id, token);
+      if (data && data.success) {
+        setVideos((prev) => prev.filter((item) => item._id !== video._id));
+      } else {
+        setVideoStatus(data?.message || 'Video deletion failed.');
+      }
+    } catch (err) {
+      console.error('Video delete error:', err);
+      setVideoStatus('Video deletion failed. Check your connection and try again.');
+    } finally {
+      setDeletingVideoId(null);
     }
   };
 
@@ -1129,6 +1227,76 @@ export default function AdminDashboard() {
                     Remove Audio
                   </button>
                 </div>
+              </div>
+            )}
+          </div>
+
+          {/* Section F: Video Memories */}
+          <div className="glass p-6 rounded-2xl md:col-span-2">
+            <h2 className="text-xl font-semibold mb-4 text-rose-400">
+              <i className="fas fa-video mr-2"></i>Video Memories
+            </h2>
+            <p className="text-xs text-gray-400 mb-4">
+              Upload an MP4, MOV, AVI, or WEBM video (maximum 200 MB). Uploaded videos appear in the Video Memory section on your website.
+            </p>
+
+            <form onSubmit={handleUploadVideo} className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs text-gray-400 mb-1">Select Video</label>
+                <input
+                  type="file"
+                  accept="video/mp4,video/quicktime,video/x-msvideo,video/webm,.mp4,.mov,.avi,.webm"
+                  onChange={handleVideoFileChange}
+                  className="w-full bg-black/40 border border-white/10 rounded-xl p-2 text-sm focus:outline-none text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-gray-400 mb-1">Video Title</label>
+                <input
+                  type="text"
+                  maxLength={100}
+                  value={videoTitle}
+                  onChange={(e) => setVideoTitle(e.target.value)}
+                  className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-pink-500 text-white"
+                  placeholder="Our Memory"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={!videoFile}
+                className="md:col-span-2 w-full py-2.5 bg-pink-600 rounded-xl text-sm font-semibold hover:bg-pink-700 transition text-white disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Upload Video
+              </button>
+            </form>
+            {videoStatus && <div className="text-xs text-center mt-3 text-pink-400">{videoStatus}</div>}
+
+            {videos.length > 0 && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
+                {videos.map((video) => (
+                  <div key={video._id} className="p-3 rounded-xl bg-white/5 border border-white/10">
+                    <video
+                      controls
+                      preload="metadata"
+                      poster={video.thumbnail || undefined}
+                      src={video.videoUrl}
+                      className="w-full rounded-lg bg-black"
+                    >
+                      Your browser does not support video playback.
+                    </video>
+                    <div className="flex items-center justify-between gap-3 mt-3">
+                      <span className="text-sm text-gray-200 truncate">{video.title || 'Our Memory'}</span>
+                      <button
+                        type="button"
+                        disabled={deletingVideoId === video._id}
+                        onClick={() => handleDeleteVideo(video)}
+                        className="shrink-0 px-3 py-1.5 border border-red-500/40 text-red-400 hover:bg-red-500/10 rounded-lg text-xs transition disabled:opacity-50"
+                      >
+                        {deletingVideoId === video._id ? 'Deleting...' : 'Delete'}
+                      </button>
+                    </div>
+                  </div>
+                ))}
               </div>
             )}
           </div>

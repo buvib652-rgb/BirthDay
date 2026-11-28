@@ -1,16 +1,23 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import SparkleIcon from '../icons/SparkleIcon';
+import { fetchVideos } from '../../services/api';
 
 export default function VideoSection() {
-  const [isPlaying, setIsPlaying] = useState(false);
-  const videoRef = useRef(null);
+  const [videos, setVideos] = useState([]);
 
-  const handlePlayClick = () => {
-    setIsPlaying(true);
-    if (videoRef.current) {
-      videoRef.current.play();
-    }
-  };
+  useEffect(() => {
+    let isMounted = true;
+
+    fetchVideos().then((data) => {
+      if (isMounted && data?.success && Array.isArray(data.videos)) {
+        setVideos(data.videos);
+      }
+    });
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   return (
     <section id="video-memory" className="section" data-section="video" aria-label="Video Memory">
@@ -19,34 +26,36 @@ export default function VideoSection() {
       <p className="section-subtitle" data-aos="fade-up" data-aos-delay="150">A moment captured just for us <SparkleIcon size="1em" /></p>
 
       <div className="video-wrapper" data-aos="zoom-in" data-aos-delay="200">
-        {!isPlaying ? (
-          <div
-            className="video-placeholder"
-            id="video-placeholder"
-            role="button"
-            tabIndex={0}
-            aria-label="Play video memory"
-            onClick={handlePlayClick}
-          >
+        {videos.length > 0 ? (
+          <div className="grid grid-cols-1 gap-4 p-4">
+            {videos.map((video) => (
+              <article key={video._id || video.videoUrl}>
+                {video.title && (
+                  <h3 className="text-center text-lg text-pink-300 mb-3">{video.title}</h3>
+                )}
+                <video
+                  controls
+                  playsInline
+                  preload="metadata"
+                  poster={video.thumbnail || undefined}
+                  src={video.videoUrl}
+                  aria-label={video.title || 'Video memory'}
+                >
+                  Your browser does not support video playback.
+                </video>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <div className="video-placeholder" id="video-placeholder" aria-label="No video memories uploaded">
             <div className="video-play-icon">
               <i className="fas fa-play"></i>
             </div>
             <p style={{ fontFamily: 'var(--font-elegant)', fontStyle: 'italic', color: 'rgba(255,255,255,0.5)', fontSize: '0.9rem', textAlign: 'center', padding: '0 20px' }}>
-              Add your video to <strong>assets/videos/</strong> and update the src below
+              Your video memories will appear here
             </p>
           </div>
-        ) : null}
-
-        <video
-          ref={videoRef}
-          id="our-video"
-          controls
-          style={{ display: isPlaying ? 'block' : 'none', borderRadius: '20px' }}
-          preload="none"
-          aria-label="Our video memory"
-        >
-          <source src="/assets/videos/our-memory.mp4" type="video/mp4" />
-        </video>
+        )}
       </div>
     </section>
   );
