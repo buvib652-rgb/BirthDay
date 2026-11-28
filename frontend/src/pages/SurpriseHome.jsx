@@ -9,6 +9,7 @@ import NavbarDots      from '../components/NavbarDots';
 import MusicPlayer     from '../components/MusicPlayer';
 import LightboxModal   from '../components/LightboxModal';
 import PermissionModal from '../components/PermissionModal';
+import FullscreenPrompt from '../components/FullscreenPrompt';
 import MidnightOverlay from '../components/MidnightOverlay';
 
 import WelcomeScreen        from '../components/sections/WelcomeScreen';
@@ -46,6 +47,7 @@ export default function SurpriseHome() {
   const [config, setConfig]                   = useState(defaultConfig);
   const [galleryPhotos, setGalleryPhotos]     = useState([]);
   const [preloaderDone, setPreloaderDone]     = useState(false);
+  const [showFullscreenPrompt, setShowFullscreenPrompt] = useState(true);
   const [welcomeVisible, setWelcomeVisible]   = useState(true);
   const [showPermModal, setShowPermModal]     = useState(false);
   const [showMidnight, setShowMidnight]       = useState(false);
@@ -148,6 +150,7 @@ export default function SurpriseHome() {
   // These are passed as props — stable refs prevent child re-renders.
 
   const handlePreloaderDone = useCallback(() => setPreloaderDone(true),     []);
+  const handleDismissFullscreenPrompt = useCallback(() => setShowFullscreenPrompt(false), []);
   const handleStartSurprise = useCallback(() => {
     setWelcomeVisible(false);
     setShowPermModal(true);
@@ -234,7 +237,11 @@ export default function SurpriseHome() {
       {/* CanvasLayers only re-renders when fireworks/balloons flags change */}
       <MemoCanvasLayers fireworksActive={fireworksActive} balloonsActive={balloonsActive} />
 
-      {preloaderDone && welcomeVisible && (
+      {preloaderDone && showFullscreenPrompt && (
+        <FullscreenPrompt onDismiss={handleDismissFullscreenPrompt} />
+      )}
+
+      {preloaderDone && !showFullscreenPrompt && welcomeVisible && (
         <WelcomeScreen config={config} onStart={handleStartSurprise} />
       )}
 

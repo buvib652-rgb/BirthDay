@@ -1961,6 +1961,99 @@ body:hover .cursor { opacity: 1; }
 }
 
 /* ============================================
+   FULLSCREEN EXPERIENCE PROMPT
+============================================ */
+.fullscreen-prompt-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 18001;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0,0,0,0.82);
+  backdrop-filter: blur(12px);
+}
+
+.fullscreen-prompt {
+  width: min(460px, 100%);
+  padding: 42px 32px;
+  border: 1px solid rgba(255,215,0,0.2);
+  border-radius: 24px;
+  text-align: center;
+  animation: scaleIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.fullscreen-prompt-icon {
+  margin-bottom: 16px;
+  color: var(--gold);
+  font-size: 2.4rem;
+  filter: drop-shadow(0 0 14px rgba(255,215,0,0.45));
+}
+
+.fullscreen-prompt-title {
+  margin-bottom: 12px;
+  color: var(--gold);
+  font-family: var(--font-title);
+  font-size: 1.35rem;
+  letter-spacing: 1.5px;
+}
+
+.fullscreen-prompt-text {
+  margin-bottom: 26px;
+  color: var(--white-80);
+  font-family: var(--font-elegant);
+  font-size: 1.15rem;
+  font-style: italic;
+  line-height: 1.6;
+}
+
+.fullscreen-prompt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.fullscreen-prompt-enter,
+.fullscreen-prompt-later {
+  min-height: 46px;
+  padding: 12px 22px;
+  border-radius: 50px;
+  font-family: var(--font-elegant);
+  font-size: 1rem;
+  font-style: italic;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.fullscreen-prompt-enter {
+  border: 0;
+  background: linear-gradient(135deg, var(--crimson), var(--deep-pink));
+  box-shadow: var(--glow-pink);
+  color: var(--white);
+}
+
+.fullscreen-prompt-later {
+  border: 1px solid rgba(255,255,255,0.2);
+  background: transparent;
+  color: var(--white-80);
+}
+
+.fullscreen-prompt-enter:hover,
+.fullscreen-prompt-later:hover {
+  transform: translateY(-2px);
+}
+
+.fullscreen-prompt-error {
+  margin: -12px 0 18px;
+  color: #ff9aab;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+/* ============================================
    UTILITY ANIMATIONS
 ============================================ */
 @keyframes fadeInDown {
