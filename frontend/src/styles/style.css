@@ -1791,6 +1791,24 @@ body:hover .cursor { opacity: 1; }
 }
 
 /* ============================================
+   BIRTHDAY FLASH EFFECT (Smooth Screen Flash at 00:00)
+============================================ */
+.birthday-flash-effect {
+  position: fixed;
+  inset: 0;
+  z-index: 20000;
+  pointer-events: none;
+  background: radial-gradient(circle at center, rgba(255, 245, 220, 0.45) 0%, rgba(255, 192, 203, 0.25) 60%, transparent 100%);
+  animation: birthdayFlashAnim 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes birthdayFlashAnim {
+  0% { opacity: 0; }
+  25% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* ============================================
    MIDNIGHT CELEBRATION OVERLAY
 ============================================ */
 #midnight-overlay {

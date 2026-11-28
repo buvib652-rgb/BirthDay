@@ -193,6 +193,47 @@ export async function deleteMusicTrack(id, token) {
 }
 
 /**
+ * Fetch Current Birthday Voice Recording
+ */
+export async function fetchVoiceMessage() {
+  try {
+    const res = await fetch(`${API_BASE_URL}/voice`);
+    if (!res.ok) return null;
+    return await res.json();
+  } catch (err) {
+    console.warn('API fetchVoiceMessage error:', err);
+    return null;
+  }
+}
+
+/**
+ * Upload / Replace Birthday Voice Recording from Admin Dashboard
+ */
+export async function uploadVoiceMessage(formData, token) {
+  const res = await fetch(`${API_BASE_URL}/voice`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+    body: formData,
+  });
+  return await res.json();
+}
+
+/**
+ * Delete / Remove Birthday Voice Recording from Admin Dashboard
+ */
+export async function deleteVoiceMessage(id, token) {
+  const res = await fetch(`${API_BASE_URL}/voice/${id}`, {
+    method: 'DELETE',
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+  return await res.json();
+}
+
+/**
  * Fetch Timeline Events
  */
 export async function fetchTimelineEvents() {

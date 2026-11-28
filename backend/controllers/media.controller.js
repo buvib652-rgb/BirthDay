@@ -50,7 +50,8 @@ exports.deleteVideo = async (req, res, next) => {
 
 exports.uploadVoice = async (req, res, next) => {
   try {
-    if (!req.file) return error(res, 'No audio file provided.', 400);
+    const file = req.file || (req.files && (req.files.audio?.[0] || req.files.voice?.[0]));
+    if (!file) return error(res, 'No MP3 audio file provided.', 400);
 
     // Delete old voice messages before saving new (keep only one active)
     const old = await VoiceMessage.find();
@@ -58,12 +59,13 @@ exports.uploadVoice = async (req, res, next) => {
     await VoiceMessage.deleteMany();
 
     const voice = await VoiceMessage.create({
-      audioUrl:  req.file.path,
-      publicId:  req.file.filename,
-      duration:  req.body.duration || 0,
+      audioUrl:     file.path,
+      publicId:     file.filename,
+      duration:     Number(req.body.duration) || 0,
+      originalName: req.body.originalName || file.originalname || 'Voice Recording.mp3',
     });
 
-    return success(res, { voice }, 'Voice message uploaded', 201);
+    return success(res, { voice }, 'Birthday voice message saved successfully', 201);
   } catch (err) { next(err); }
 };
 
@@ -80,7 +82,7 @@ exports.deleteVoice = async (req, res, next) => {
     if (!voice) return error(res, 'Voice message not found.', 404);
     await deleteFromCloudinary(voice.publicId, 'video');
     await voice.deleteOne();
-    return success(res, {}, 'Voice message deleted');
+    return success(res, {}, 'Birthday voice message removed successfully');
   } catch (err) { next(err); }
 };
 

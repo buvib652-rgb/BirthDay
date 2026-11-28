@@ -42,7 +42,22 @@ export default function CountdownSection({ onMidnight }) {
 
     updateCountdown();
     const timer = setInterval(updateCountdown, 1000);
-    return () => clearInterval(timer);
+
+    // Global test hook for instant countdown zero testing without waiting for 12 AM
+    window.__simulateCountdownMidnight = () => {
+      setTimeLeft({ hours: '00', minutes: '00', seconds: '00' });
+      setIsDone(true);
+      if (!firedMidnight) {
+        firedMidnight = true;
+        if (onMidnightRef.current) onMidnightRef.current();
+      }
+      clearInterval(timer);
+    };
+
+    return () => {
+      clearInterval(timer);
+      delete window.__simulateCountdownMidnight;
+    };
   }, []); // ← Empty dep array: interval created once, never restarted
 
   return (

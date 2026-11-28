@@ -28,7 +28,7 @@ import EndingSection        from '../components/sections/EndingSection';
 import ReplySection         from '../components/sections/ReplySection';
 
 import { defaultConfig } from '../config/defaultConfig';
-import { fetchSettings, fetchGalleryPhotos, fetchMusicTrack, getFullImageUrl, fetchLoveLetter, fetchTimelineEvents } from '../services/api';
+import { fetchSettings, fetchGalleryPhotos, fetchMusicTrack, fetchVoiceMessage, getFullImageUrl, fetchLoveLetter, fetchTimelineEvents } from '../services/api';
 
 // ── Memoised static/infrastructure components ────────────────────────────────
 // These have no state-driven re-render requirements — wrap once so they never
@@ -59,6 +59,8 @@ export default function SurpriseHome() {
 
   const [musicUrl,   setMusicUrl]   = useState('');
   const [musicTitle, setMusicTitle] = useState('');
+  const [voiceUrl,   setVoiceUrl]   = useState('');
+  const [screenFlash, setScreenFlash] = useState(false);
 
   const musicPlayerRef = useRef(null);
 
@@ -82,6 +84,14 @@ export default function SurpriseHome() {
         if (data?.success && data?.music?.musicUrl) {
           setMusicUrl(getFullImageUrl(data.music.musicUrl));
           setMusicTitle(data.music.title || 'Our Song');
+        }
+      })
+      .catch(() => {});
+
+    fetchVoiceMessage()
+      .then((data) => {
+        if (data?.success && data?.voice?.audioUrl) {
+          setVoiceUrl(getFullImageUrl(data.voice.audioUrl));
         }
       })
       .catch(() => {});
@@ -158,10 +168,48 @@ export default function SurpriseHome() {
 
   // Stable ref — onMidnight won't change → CountdownSection won't restart interval
   const handleMidnightTrigger = useCallback(() => {
+    // STEP 2: Short elegant birthday flash effect on screen
+    setScreenFlash(true);
+    setTimeout(() => setScreenFlash(false), 900);
+
+    // STEP 3 & 4: Fade down BGM, play admin voice MP3, and restore BGM
+    if (musicPlayerRef.current?.startMidnightAudioSequence) {
+      musicPlayerRef.current.startMidnightAudioSequence();
+    }
+
+    // Continue existing visual surprise elements
     setShowMidnight(true);
     setFireworksActive(true);
     setBalloonsActive(true);
   }, []);
+
+  // ── Testing simulation hook (developer / verification mechanism) ─────────
+  useEffect(() => {
+    window.simulateMidnight = () => {
+      console.log('🎉 Simulating midnight birthday surprise sequence...');
+      // If user is still on welcome/permission screen, enter surprise automatically
+      setWelcomeVisible(false);
+      setShowPermModal(false);
+      setMainContentVisible(true);
+      if (musicPlayerRef.current?.play) {
+        musicPlayerRef.current.play();
+      }
+      setTimeout(() => {
+        handleMidnightTrigger();
+      }, 400);
+    };
+
+    if (window.location.search.includes('testMidnight=true')) {
+      const timer = setTimeout(() => {
+        window.simulateMidnight?.();
+      }, 1200);
+      return () => clearTimeout(timer);
+    }
+
+    return () => {
+      delete window.simulateMidnight;
+    };
+  }, [handleMidnightTrigger]);
 
   const handleSelectImage = useCallback((src) => {
     setLightboxSrc(src);
@@ -196,6 +244,8 @@ export default function SurpriseHome() {
         onSkip={handleSkipNotifications}
       />
 
+      {screenFlash && <div className="birthday-flash-effect" aria-hidden="true" />}
+
       <MidnightOverlay
         isOpen={showMidnight}
         name={hername}
@@ -207,6 +257,7 @@ export default function SurpriseHome() {
         isVisible={mainContentVisible}
         musicUrl={musicUrl}
         musicTitle={musicTitle}
+        voiceUrl={voiceUrl}
       />
 
       {mainContentVisible && (

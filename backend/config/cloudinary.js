@@ -64,12 +64,25 @@ const uploadVideo = multer({
   fileFilter: videoFileFilter,
 }).single('video');
 
-/** Voice message uploader – max 20 MB */
-const uploadVoice = multer({
-  storage:  createCloudinaryStorage('voice', 'video', ['mp3', 'wav', 'ogg', 'm4a', 'webm']),
+/** Voice message uploader – max 20 MB, MP3 only */
+const uploadVoiceMulter = multer({
+  storage:  createCloudinaryStorage('voice', 'video', ['mp3']),
   limits:   { fileSize: 20 * 1024 * 1024 },
-  fileFilter: audioFileFilter,
-}).single('audio');
+  fileFilter: mp3FileFilter,
+});
+
+const uploadVoice = (req, res, next) => {
+  uploadVoiceMulter.fields([
+    { name: 'audio', maxCount: 1 },
+    { name: 'voice', maxCount: 1 },
+  ])(req, res, (err) => {
+    if (err) return next(err);
+    if (req.files) {
+      req.file = (req.files.audio && req.files.audio[0]) || (req.files.voice && req.files.voice[0]);
+    }
+    next();
+  });
+};
 
 /** Background music uploader – max 30 MB */
 const uploadMusic = multer({
@@ -112,6 +125,22 @@ function audioFileFilter(req, file, cb) {
                    'audio/x-m4a', 'video/webm', 'audio/webm'];
   if (!allowed.includes(file.mimetype)) {
     return cb(new Error('Only audio files are allowed'), false);
+  }
+  cb(null, true);
+}
+
+function mp3FileFilter(req, file, cb) {
+  const isMp3Mime = [
+    'audio/mpeg',
+    'audio/mp3',
+    'audio/x-mpeg',
+    'audio/x-mp3',
+    'audio/mpeg3',
+    'audio/x-mpeg3',
+  ].includes(file.mimetype);
+  const isMp3Ext = /\.mp3$/i.test(file.originalname);
+  if (!isMp3Mime && !isMp3Ext) {
+    return cb(new Error('Only valid MP3 audio files (.mp3) are allowed'), false);
   }
   cb(null, true);
 }

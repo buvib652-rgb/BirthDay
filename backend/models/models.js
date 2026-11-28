@@ -58,10 +58,11 @@ const LoveLetter = mongoose.model('LoveLetter', loveLetterSchema);
 ============================================ */
 const voiceMessageSchema = new mongoose.Schema(
   {
-    audioUrl:   { type: String, required: true },
-    publicId:   { type: String, required: true },
-    duration:   { type: Number, default: 0 }, // seconds
-    uploadedAt: { type: Date, default: Date.now },
+    audioUrl:     { type: String, required: true },
+    publicId:     { type: String, required: true },
+    duration:     { type: Number, default: 0 }, // seconds
+    originalName: { type: String, default: '' },
+    uploadedAt:   { type: Date, default: Date.now },
   },
   { timestamps: true }
 );

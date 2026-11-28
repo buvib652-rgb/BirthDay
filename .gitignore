@@ -7,3 +7,4 @@ backend/uploads/*
 backend/logs/*
 .DS_Store
 Thumbs.db
+powershell.exe

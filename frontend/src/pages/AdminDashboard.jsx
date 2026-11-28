@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import {
   loginAdmin,
   fetchSettings,
@@ -11,6 +11,9 @@ import {
   fetchMusicTrack,
   uploadMusicTrack,
   deleteMusicTrack,
+  fetchVoiceMessage,
+  uploadVoiceMessage,
+  deleteVoiceMessage,
   fetchTimelineEvents,
   createTimelineEvent,
   updateTimelineEvent,
@@ -84,6 +87,17 @@ export default function AdminDashboard() {
   const [musicStatus, setMusicStatus] = useState('');
   const [currentMusic, setCurrentMusic] = useState(null);
 
+  // Birthday Voice Message form state
+  const [voiceFile, setVoiceFile] = useState(null);
+  const [voiceFileDuration, setVoiceFileDuration] = useState(0);
+  const [voiceStatus, setVoiceStatus] = useState('');
+  const [voiceError, setVoiceError] = useState('');
+  const [currentVoice, setCurrentVoice] = useState(null);
+  const [voicePreviewUrl, setVoicePreviewUrl] = useState('');
+  const [isSavingVoice, setIsSavingVoice] = useState(false);
+  const voiceFileInputRef = useRef(null);
+  const voicePreviewAudioRef = useRef(null);
+
   // Timeline memories form state
   const [timelineData, setTimelineData] = useState({});
 
@@ -93,6 +107,7 @@ export default function AdminDashboard() {
       loadLetter();
       loadPhotos();
       loadMusic();
+      loadVoice();
       loadTimeline();
     }
   }, [isLoggedIn]);
@@ -481,6 +496,143 @@ export default function AdminDashboard() {
     }
   };
 
+  const loadVoice = async () => {
+    try {
+      const data = await fetchVoiceMessage();
+      if (data && data.success && data.voice) {
+        setCurrentVoice(data.voice);
+      } else {
+        setCurrentVoice(null);
+      }
+    } catch {
+      setCurrentVoice(null);
+    }
+  };
+
+  const formatAudioDuration = (seconds) => {
+    if (!seconds || isNaN(seconds) || seconds <= 0) return '0:00';
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60);
+    return `${mins}:${String(secs).padStart(2, '0')}`;
+  };
+
+  const handleVoiceFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Strict MP3 validation (mimetype and/or .mp3 extension)
+    const isMp3Ext = file.name.toLowerCase().endsWith('.mp3');
+    const isMp3Mime = [
+      'audio/mpeg',
+      'audio/mp3',
+      'audio/x-mpeg',
+      'audio/x-mp3',
+      'audio/mpeg3',
+      'audio/x-mpeg3',
+    ].includes(file.type);
+
+    if (!isMp3Ext && !isMp3Mime) {
+      setVoiceError('Invalid file format. Only valid MP3 audio files (.mp3) are accepted.');
+      setVoiceStatus('');
+      setVoiceFile(null);
+      setVoicePreviewUrl('');
+      if (voiceFileInputRef.current) voiceFileInputRef.current.value = '';
+      return;
+    }
+
+    if (file.size > 20 * 1024 * 1024) {
+      setVoiceError('File size exceeds the 20 MB limit. Please select a smaller MP3.');
+      setVoiceStatus('');
+      setVoiceFile(null);
+      setVoicePreviewUrl('');
+      if (voiceFileInputRef.current) voiceFileInputRef.current.value = '';
+      return;
+    }
+
+    setVoiceError('');
+    setVoiceStatus('');
+    setVoiceFile(file);
+
+    // Create temporary preview URL and calculate duration
+    const previewUrl = URL.createObjectURL(file);
+    setVoicePreviewUrl(previewUrl);
+
+    const tempAudio = new Audio(previewUrl);
+    tempAudio.onloadedmetadata = () => {
+      if (!isNaN(tempAudio.duration) && isFinite(tempAudio.duration)) {
+        setVoiceFileDuration(Math.round(tempAudio.duration));
+      }
+    };
+  };
+
+  const handleSaveVoice = async (e) => {
+    if (e) e.preventDefault();
+    if (!voiceFile) {
+      setVoiceError('Please select a valid MP3 file before saving.');
+      return;
+    }
+
+    setIsSavingVoice(true);
+    setVoiceStatus('Uploading and saving voice message to persistent storage...');
+    setVoiceError('');
+
+    const formData = new FormData();
+    formData.append('audio', voiceFile);
+    formData.append('originalName', voiceFile.name);
+    if (voiceFileDuration > 0) {
+      formData.append('duration', voiceFileDuration);
+    }
+
+    try {
+      const data = await uploadVoiceMessage(formData, token);
+      if (data && data.success && data.voice) {
+        setVoiceStatus('Birthday voice message saved successfully!');
+        setCurrentVoice(data.voice);
+        setVoiceFile(null);
+        setVoicePreviewUrl('');
+        if (voiceFileInputRef.current) voiceFileInputRef.current.value = '';
+      } else {
+        setVoiceError(data?.message || 'Failed to save voice message.');
+        setVoiceStatus('');
+      }
+    } catch {
+      setVoiceError('Failed to upload audio. Please check network connection.');
+      setVoiceStatus('');
+    } finally {
+      setIsSavingVoice(false);
+    }
+  };
+
+  const handleDeleteVoice = async () => {
+    if (!currentVoice || !currentVoice._id) return;
+    if (!window.confirm('Are you sure you want to remove the current birthday voice recording?')) return;
+
+    setVoiceStatus('Removing voice recording...');
+    setVoiceError('');
+    try {
+      const data = await deleteVoiceMessage(currentVoice._id, token);
+      if (data && data.success) {
+        setVoiceStatus('Voice message removed. Default voice restored.');
+        setCurrentVoice(null);
+        setVoiceFile(null);
+        setVoicePreviewUrl('');
+        if (voiceFileInputRef.current) voiceFileInputRef.current.value = '';
+      } else {
+        setVoiceError(data?.message || 'Failed to remove voice message.');
+        setVoiceStatus('');
+      }
+    } catch {
+      setVoiceError('Delete request failed.');
+      setVoiceStatus('');
+    }
+  };
+
+  const handleTriggerReplaceVoice = () => {
+    if (voiceFileInputRef.current) {
+      voiceFileInputRef.current.click();
+    }
+  };
+
   if (!isLoggedIn) {
     return (
       <div className="p-4 md:p-8 min-h-screen bg-gradient-to-b from-[#1a0020] via-[#0a0010] to-black text-white">
@@ -812,6 +964,171 @@ export default function AdminDashboard() {
                 >
                   <i className="fas fa-trash-alt mr-1"></i>Delete Track
                 </button>
+              </div>
+            )}
+          </div>
+
+          {/* Section E: Birthday Voice Message */}
+          <div className="glass p-6 rounded-2xl md:col-span-2">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+              <h2 className="text-xl font-semibold text-amber-400">
+                <i className="fas fa-microphone-alt mr-2"></i>Birthday Voice Message
+              </h2>
+              {currentVoice && (
+                <span className="text-xs px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center w-fit">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 mr-1.5 animate-pulse"></span>
+                  Active Voice Configured
+                </span>
+              )}
+            </div>
+
+            <p className="text-xs text-gray-400 mb-4">
+              Upload your personal recorded birthday voice message (MP3 format only). This message will play automatically at midnight after the countdown reaches 00:00 and background music fades down.
+            </p>
+
+            <form onSubmit={handleSaveVoice} className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs text-gray-400 mb-1">
+                    Select Voice Recording (MP3 only, max 20MB)
+                  </label>
+                  <input
+                    ref={voiceFileInputRef}
+                    type="file"
+                    accept=".mp3,audio/mpeg,audio/mp3"
+                    onChange={handleVoiceFileChange}
+                    className="w-full bg-black/40 border border-white/10 rounded-xl p-2 text-sm focus:outline-none text-white file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-amber-500/20 file:text-amber-300 hover:file:bg-amber-500/30 cursor-pointer"
+                  />
+                  <div className="text-[11px] text-gray-400 mt-1">
+                    Format: <strong>MP3</strong> (.mp3) &bull; Limit: 20 MB
+                  </div>
+                </div>
+
+                <div className="flex flex-col justify-center">
+                  {voiceFile ? (
+                    <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30">
+                      <div className="text-xs font-semibold text-amber-300 flex items-center gap-1.5 truncate">
+                        <i className="fas fa-file-audio"></i>
+                        <span className="truncate">{voiceFile.name}</span>
+                      </div>
+                      <div className="text-[11px] text-gray-400 mt-1 flex items-center gap-3">
+                        <span>Size: {(voiceFile.size / (1024 * 1024)).toFixed(2)} MB</span>
+                        {voiceFileDuration > 0 && (
+                          <span>Duration: {formatAudioDuration(voiceFileDuration)}</span>
+                        )}
+                        <span className="text-amber-400 font-medium">Ready to Save</span>
+                      </div>
+                    </div>
+                  ) : currentVoice ? (
+                    <div className="p-3 rounded-xl bg-white/5 border border-white/10">
+                      <div className="text-xs font-semibold text-gray-300 flex items-center gap-1.5 truncate">
+                        <i className="fas fa-check-circle text-emerald-400"></i>
+                        <span className="truncate">{currentVoice.originalName || 'Recorded Birthday Voice Message.mp3'}</span>
+                      </div>
+                      <div className="text-[11px] text-gray-400 mt-1 flex items-center gap-3">
+                        {currentVoice.duration ? (
+                          <span>Duration: {formatAudioDuration(currentVoice.duration)}</span>
+                        ) : (
+                          <span>Configured</span>
+                        )}
+                        <span className="text-emerald-400">Saved on server</span>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="p-3 rounded-xl bg-white/5 border border-white/10 text-xs text-gray-400 flex items-center gap-2">
+                      <i className="fas fa-info-circle text-gray-400"></i>
+                      <span>No custom voice uploaded yet. Default fallback voice will be used.</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Audio Preview (for newly selected file) */}
+              {voicePreviewUrl && (
+                <div className="p-3 rounded-xl bg-amber-500/5 border border-amber-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="text-xs font-semibold text-amber-300 flex items-center gap-2">
+                    <i className="fas fa-headphones"></i>
+                    <span>Preview Selected Audio:</span>
+                  </div>
+                  <audio
+                    ref={voicePreviewAudioRef}
+                    controls
+                    src={voicePreviewUrl}
+                    className="h-8 w-full sm:max-w-md"
+                  />
+                </div>
+              )}
+
+              {/* Action Buttons */}
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <button
+                  type="submit"
+                  disabled={!voiceFile || isSavingVoice}
+                  className={`py-2.5 px-6 rounded-xl text-sm font-semibold transition flex items-center gap-2 text-white ${
+                    !voiceFile || isSavingVoice
+                      ? 'bg-gray-700/60 cursor-not-allowed opacity-60'
+                      : 'bg-amber-600 hover:bg-amber-700 shadow-lg shadow-amber-600/20'
+                  }`}
+                >
+                  <i className="fas fa-save"></i>
+                  {isSavingVoice ? 'Saving Changes...' : 'Save Changes'}
+                </button>
+
+                {currentVoice && (
+                  <button
+                    type="button"
+                    onClick={handleTriggerReplaceVoice}
+                    className="py-2.5 px-5 bg-white/10 hover:bg-white/15 border border-white/15 rounded-xl text-sm font-medium transition text-gray-200 flex items-center gap-2"
+                  >
+                    <i className="fas fa-sync-alt"></i>
+                    Replace Audio
+                  </button>
+                )}
+              </div>
+            </form>
+
+            {/* Status and Error Messages */}
+            {voiceStatus && (
+              <div className="text-xs text-center mt-3 text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 py-2 px-3 rounded-lg">
+                <i className="fas fa-check-circle mr-1"></i> {voiceStatus}
+              </div>
+            )}
+            {voiceError && (
+              <div className="text-xs text-center mt-3 text-red-400 bg-red-500/10 border border-red-500/20 py-2 px-3 rounded-lg">
+                <i className="fas fa-exclamation-circle mr-1"></i> {voiceError}
+              </div>
+            )}
+
+            {/* Currently Configured Voice Recording Player & Remove Option */}
+            {currentVoice && (
+              <div className="mt-6 p-4 rounded-xl bg-white/5 border border-white/10 flex flex-col md:flex-row items-center justify-between gap-4">
+                <div className="w-full md:w-auto">
+                  <div className="text-sm font-semibold text-amber-400 flex items-center gap-2">
+                    <i className="fas fa-microphone-alt"></i>
+                    <span>Active Voice: {currentVoice.originalName || 'Birthday Voice Recording'}</span>
+                    {currentVoice.duration ? (
+                      <span className="text-xs text-gray-400 font-normal">
+                        ({formatAudioDuration(currentVoice.duration)})
+                      </span>
+                    ) : null}
+                  </div>
+                  <audio
+                    controls
+                    crossOrigin="anonymous"
+                    src={getFullImageUrl(currentVoice.audioUrl)}
+                    className="mt-2 h-8 w-full max-w-md"
+                  />
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleDeleteVoice}
+                    className="px-3 py-1.5 border border-red-500/40 text-red-400 hover:bg-red-500/10 rounded-lg text-xs transition flex items-center gap-1.5"
+                  >
+                    <i className="fas fa-trash-alt"></i>
+                    Remove Audio
+                  </button>
+                </div>
               </div>
             )}
           </div>
