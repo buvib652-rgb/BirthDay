@@ -2267,6 +2267,20 @@ body:hover .cursor { opacity: 1; }
   cursor: none;
 }
 
+.heart-rain-interaction-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+#heart-rain-section > :not(.heart-rain-interaction-canvas) {
+  position: relative;
+  z-index: 2;
+}
+
 .heart-rain-instruction {
   font-family: var(--font-elegant);
   font-style: italic;
