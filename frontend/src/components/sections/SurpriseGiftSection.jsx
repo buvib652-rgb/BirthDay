@@ -24,7 +24,12 @@ export default function SurpriseGiftSection({ giftMessage = 'You are my greatest
       <div className="section-divider" data-aos="fade-up" data-aos-delay="50"></div>
       <p className="section-subtitle" data-aos="fade-up" data-aos-delay="50">Something wrapped with all my love <GiftIcon size="1.1em" /></p>
 
-      <div className="gift-container" data-aos="zoom-in" data-aos-delay="50" onClick={handleOpenGift}>
+      <div
+        className={`gift-container${opened ? ' gift-container-opened' : ''}`}
+        data-aos="zoom-in"
+        data-aos-delay="50"
+        onClick={handleOpenGift}
+      >
         <span
           className={`gift-box ${opened ? 'exploded' : ''}`}
           id="gift-box"
