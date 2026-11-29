@@ -115,6 +115,7 @@ export default function SurpriseHome() {
                 (d) => (
                   d.title?.toLowerCase().trim() === defaultEv.title?.toLowerCase().trim()
                   || (defaultEv.title === 'First Date' && ['first fight', 'first text'].includes(d.title?.toLowerCase().trim()))
+                  || (defaultEv.title === 'First Chat' && d.title?.toLowerCase().trim() === 'first talk')
                 )
               );
               if (!matchedDb) return defaultEv;

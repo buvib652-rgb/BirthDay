@@ -25,7 +25,7 @@ import {
 } from '../services/api';
 
 const TARGET_MEMORIES = [
-  { key: 'firstTalk', title: 'First Talk', date: 'The very beginning', emoji: 'chat', defaultDesc: 'The message that started it all — I had no idea my life was about to change forever.' },
+  { key: 'firstChat', title: 'First Chat', date: 'The very beginning', emoji: 'chat', defaultDesc: 'The message that started it all — I had no idea my life was about to change forever.' },
   { key: 'firstSmile', title: 'First Smile', date: 'Shortly after', emoji: 'smile', defaultDesc: 'You smiled and I forgot every word I had ever known.' },
   { key: 'firstCall', title: 'First Call', date: 'Growing closer', emoji: 'call', defaultDesc: 'We talked for hours and I never wanted to hang up.' },
   { key: 'firstMeet', title: 'First Meet', date: 'A beautiful day', emoji: 'flower', defaultDesc: 'Seeing you in person for the first time — you were even more beautiful.' },
@@ -136,6 +136,7 @@ export default function AdminDashboard() {
           ? events.find((e) => (
             e.title?.toLowerCase().trim() === m.title.toLowerCase().trim()
             || (m.key === 'firstDate' && ['first fight', 'first text'].includes(e.title?.toLowerCase().trim()))
+            || (m.key === 'firstChat' && e.title?.toLowerCase().trim() === 'first talk')
           ))
           : null;
 

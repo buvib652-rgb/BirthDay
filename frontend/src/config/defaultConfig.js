@@ -19,7 +19,7 @@ export const defaultConfig = {
     { icon: 'heart', text: 'Simply because you are you — and that is enough' },
   ],
   timelineEvents: [
-    { emoji: 'chat', date: 'The very beginning', title: 'First Talk', desc: 'The message that started it all — I had no idea my life was about to change forever.' },
+    { emoji: 'chat', date: 'The very beginning', title: 'First Chat', desc: 'The message that started it all — I had no idea my life was about to change forever.' },
     { emoji: 'smile', date: 'Shortly after', title: 'First Smile', desc: 'You smiled and I forgot every word I had ever known.' },
     { emoji: 'call', date: 'Growing closer', title: 'First Call', desc: 'We talked for hours and I never wanted to hang up.' },
     { emoji: 'flower', date: 'A beautiful day', title: 'First Meet', desc: 'Seeing you in person for the first time — you were even more beautiful.' },
