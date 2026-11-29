@@ -69,6 +69,10 @@ export default function AdminDashboard() {
   // Dashboard settings form state
   const [hername, setHername] = useState('');
   const [birthdayDate, setBirthdayDate] = useState('');
+  const [birthdayTime, setBirthdayTime] = useState('00:00');
+  const [birthdayTimezone, setBirthdayTimezone] = useState(
+    () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+  );
   const [loveStartDate, setLoveStartDate] = useState('');
   const [settingsStatus, setSettingsStatus] = useState('');
 
@@ -353,6 +357,10 @@ export default function AdminDashboard() {
       if (data && data.success && data.settings) {
         setHername(data.settings.hername || '');
         setBirthdayDate(data.settings.birthdayDate || '');
+        setBirthdayTime(data.settings.birthdayTime || '00:00');
+        setBirthdayTimezone(
+          data.settings.birthdayTimezone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+        );
         setLoveStartDate(data.settings.loveStartDate || '');
       }
     } catch {}
@@ -362,7 +370,10 @@ export default function AdminDashboard() {
     e.preventDefault();
     setSettingsStatus('Saving...');
     try {
-      const data = await saveSettings({ hername, birthdayDate, loveStartDate }, token);
+      const data = await saveSettings(
+        { hername, birthdayDate, birthdayTime, birthdayTimezone, loveStartDate },
+        token
+      );
       setSettingsStatus(data && data.success ? 'Configurations saved!' : 'Save failed');
     } catch {
       setSettingsStatus('Save failed');
@@ -841,6 +852,16 @@ export default function AdminDashboard() {
                   onChange={(e) => setBirthdayDate(e.target.value)}
                   className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-2 text-sm focus:outline-none focus:border-yellow-500 text-white"
                 />
+              </div>
+              <div>
+                <label className="block text-xs text-gray-400 mb-1">Voice Message Time</label>
+                <input
+                  type="time"
+                  value={birthdayTime}
+                  onChange={(e) => setBirthdayTime(e.target.value)}
+                  className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-2 text-sm focus:outline-none focus:border-yellow-500 text-white"
+                />
+                <p className="text-xs text-gray-500 mt-1">Uses {birthdayTimezone} time.</p>
               </div>
               <div>
                 <label className="block text-xs text-gray-400 mb-1">Love Anniversary / Date (YYYY-MM-DD)</label>

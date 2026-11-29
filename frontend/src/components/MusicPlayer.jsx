@@ -11,7 +11,7 @@ import { fetchMusicTrack, fetchVoiceMessage, getFullImageUrl } from '../services
 /**
  * MusicPlayer
  *
- * Exposes imperative `play()` and `startMidnightAudioSequence()` methods via ref
+ * Exposes imperative playback and scheduled voice-sequence methods via ref
  * so the parent (SurpriseHome) can initialize audio synchronously inside user-gesture
  * click handlers, satisfying browser autoplay policies, and execute the synchronized
  * midnight surprise sequence (BGM fade-out -> Voice playback -> BGM restore).
@@ -34,6 +34,7 @@ const MusicPlayer = forwardRef(function MusicPlayer(
   // Refs for animation frame IDs and flags to avoid race conditions and StrictMode double-triggers
   const midnightSequenceStartedRef = useRef(false);
   const voicePlayedRef = useRef(false);
+  const sequenceWasPlayingRef = useRef(false);
   const fadeAnimFrameRef = useRef(null);
   const restoreAnimFrameRef = useRef(null);
   const previousVolumeRef = useRef(0.6);
@@ -54,7 +55,7 @@ const MusicPlayer = forwardRef(function MusicPlayer(
 
   // Sync ref with current user volume setting
   useEffect(() => {
-    previousVolumeRef.current = volume;
+    if (!midnightSequenceStartedRef.current) previousVolumeRef.current = volume;
   }, [volume]);
 
   // ── When parent passes a pre-fetched URL, apply it immediately ──
@@ -140,6 +141,110 @@ const MusicPlayer = forwardRef(function MusicPlayer(
     };
   }, []);
 
+  const prepareMidnightAudioSequence = () => {
+    if (midnightSequenceStartedRef.current) return;
+    midnightSequenceStartedRef.current = true;
+
+    const audio = audioRef.current;
+    const currentVolume = audio ? audio.volume : volume;
+    previousVolumeRef.current = currentVolume;
+    sequenceWasPlayingRef.current = !!audio && !audio.paused;
+
+    if (!audio || audio.paused || currentVolume <= 0.01) return;
+
+    const startTime = performance.now();
+    const fadeDuration = 1000;
+    const fadeStep = (now) => {
+      const progress = Math.min(1, (now - startTime) / fadeDuration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      audio.volume = Math.max(0, currentVolume * (1 - eased));
+      if (progress < 1) {
+        fadeAnimFrameRef.current = requestAnimationFrame(fadeStep);
+      } else {
+        audio.volume = 0;
+      }
+    };
+    fadeAnimFrameRef.current = requestAnimationFrame(fadeStep);
+  };
+
+  const restoreBackgroundMusic = (onVoiceEnd) => {
+    const audio = audioRef.current;
+    const targetVolume = previousVolumeRef.current;
+    if (onVoiceEnd) onVoiceEnd();
+    if (!audio) {
+      midnightSequenceStartedRef.current = false;
+      voicePlayedRef.current = false;
+      return;
+    }
+
+    if (!sequenceWasPlayingRef.current || audio.paused) {
+      audio.volume = targetVolume;
+      midnightSequenceStartedRef.current = false;
+      voicePlayedRef.current = false;
+      setPlaying(!audio.paused);
+      return;
+    }
+
+    const startTime = performance.now();
+    const restoreDuration = 1000;
+    const fadeStep = (now) => {
+      const progress = Math.min(1, (now - startTime) / restoreDuration);
+      audio.volume = targetVolume * (progress * progress);
+      if (progress < 1) {
+        restoreAnimFrameRef.current = requestAnimationFrame(fadeStep);
+      } else {
+        audio.volume = targetVolume;
+        midnightSequenceStartedRef.current = false;
+        voicePlayedRef.current = false;
+        setPlaying(!audio.paused);
+      }
+    };
+    restoreAnimFrameRef.current = requestAnimationFrame(fadeStep);
+  };
+
+  const startMidnightAudioSequence = (callbacks = {}) => {
+    if (voicePlayedRef.current) return;
+    if (!midnightSequenceStartedRef.current) prepareMidnightAudioSequence();
+
+    const { onVoiceStart, onVoiceEnd } = callbacks;
+    const voice = voiceRef.current;
+    voicePlayedRef.current = true;
+
+    if (!voice) {
+      restoreBackgroundMusic(onVoiceEnd);
+      return;
+    }
+
+    const targetVoice = dynamicVoiceUrl || voiceUrl || '/assets/voice/happybirthday.mp3';
+    if (voice.src !== targetVoice && !voice.src.includes(targetVoice)) {
+      voice.src = targetVoice;
+      voice.load();
+      voiceSrcLoadedRef.current = targetVoice;
+    }
+
+    voice.volume = 1;
+    voice.currentTime = 0;
+    let finished = false;
+    const finishVoice = () => {
+      if (finished) return;
+      finished = true;
+      voice.removeEventListener('ended', finishVoice);
+      voice.removeEventListener('error', finishVoice);
+      restoreBackgroundMusic(onVoiceEnd);
+    };
+
+    voice.addEventListener('ended', finishVoice, { once: true });
+    voice.addEventListener('error', finishVoice, { once: true });
+    voice.play()
+      .then(() => {
+        if (onVoiceStart) onVoiceStart();
+      })
+      .catch((error) => {
+        console.warn('Voice message playback failed:', error);
+        finishVoice();
+      });
+  };
+
   // ── Expose imperative methods to parent ──
   useImperativeHandle(ref, () => ({
     // 1. Play background music (called during user interaction to unlock autoplay)
@@ -174,137 +279,8 @@ const MusicPlayer = forwardRef(function MusicPlayer(
       }
     },
 
-    // 2. Midnight Audio Synchronization Sequence
-    startMidnightAudioSequence: (callbacks = {}) => {
-      const { onVoiceStart, onVoiceEnd } = callbacks;
-      if (midnightSequenceStartedRef.current) return;
-      midnightSequenceStartedRef.current = true;
-
-      const audio = audioRef.current;
-      const voice = voiceRef.current;
-
-      const currentBgmVol = audio ? audio.volume : previousVolumeRef.current;
-      previousVolumeRef.current = currentBgmVol > 0 ? currentBgmVol : (volume || 0.6);
-
-      // Function: Play the admin-uploaded voice message
-      const playVoiceRecording = () => {
-        if (voicePlayedRef.current) return;
-        voicePlayedRef.current = true;
-
-        if (!voice) {
-          restoreBackgroundMusic();
-          return;
-        }
-
-        const targetVoice = dynamicVoiceUrl || voiceUrl || '/assets/voice/happybirthday.mp3';
-        if (voice.src !== targetVoice && !voice.src.includes(targetVoice)) {
-          voice.src = targetVoice;
-          voice.load();
-          voiceSrcLoadedRef.current = targetVoice;
-        }
-
-        voice.volume = 1.0;
-        voice.currentTime = 0;
-
-        let finished = false;
-        const handleVoiceEnded = () => {
-          if (finished) return;
-          finished = true;
-          voice.removeEventListener('ended', handleVoiceEnded);
-          voice.removeEventListener('error', handleVoiceError);
-          if (onVoiceEnd) onVoiceEnd();
-          restoreBackgroundMusic();
-        };
-
-        const handleVoiceError = (err) => {
-          if (finished) return;
-          finished = true;
-          console.warn('Voice message playback failed or file unavailable:', err);
-          voice.removeEventListener('ended', handleVoiceEnded);
-          voice.removeEventListener('error', handleVoiceError);
-          if (onVoiceEnd) onVoiceEnd();
-          restoreBackgroundMusic();
-        };
-
-        voice.addEventListener('ended', handleVoiceEnded, { once: true });
-        voice.addEventListener('error', handleVoiceError, { once: true });
-
-        voice
-          .play()
-          .then(() => {
-            if (onVoiceStart) onVoiceStart();
-          })
-          .catch((err) => {
-            console.warn('Voice play() rejected:', err);
-            handleVoiceError(err);
-          });
-      };
-
-      // Function: Restore background music volume smoothly after voice ends
-      const restoreBackgroundMusic = () => {
-        if (!audio) return;
-        audio.volume = 0;
-        audio
-          .play()
-          .then(() => {
-            setPlaying(true);
-            const targetVol = previousVolumeRef.current || 0.6;
-            const startTime = performance.now();
-            const duration = 1500; // 1.5s smooth fade-in
-
-            const step = (now) => {
-              const elapsed = now - startTime;
-              const p = Math.min(1, elapsed / duration);
-              // Ease-in quadratic curve
-              const currentVol = targetVol * (p * p);
-              if (audio) audio.volume = Math.min(1, Math.max(0, currentVol));
-
-              if (p < 1) {
-                restoreAnimFrameRef.current = requestAnimationFrame(step);
-              } else {
-                if (audio) audio.volume = targetVol;
-                midnightSequenceStartedRef.current = false; // Allow manual volume control again
-              }
-            };
-            restoreAnimFrameRef.current = requestAnimationFrame(step);
-          })
-          .catch((err) => {
-            console.warn('Could not resume BGM after voice:', err);
-            midnightSequenceStartedRef.current = false;
-          });
-      };
-
-      // If BGM is playing and audible, smoothly fade it out over 1.5s
-      if (audio && !audio.paused && audio.volume > 0.01) {
-        const initialVol = audio.volume;
-        const startTime = performance.now();
-        const fadeDuration = 1500; // 1.5s smooth fade-out
-
-        const fadeStep = (now) => {
-          const elapsed = now - startTime;
-          const p = Math.min(1, elapsed / fadeDuration);
-          // Ease-out cubic curve
-          const easeOut = 1 - Math.pow(1 - p, 3);
-          const currentVol = initialVol * (1 - easeOut);
-          if (audio) audio.volume = Math.max(0, currentVol);
-
-          if (p < 1) {
-            fadeAnimFrameRef.current = requestAnimationFrame(fadeStep);
-          } else {
-            if (audio) {
-              audio.volume = 0;
-              audio.pause();
-            }
-            // Transition delay before voice starts (200ms)
-            setTimeout(playVoiceRecording, 200);
-          }
-        };
-        fadeAnimFrameRef.current = requestAnimationFrame(fadeStep);
-      } else {
-        // BGM not playing or already muted, trigger voice directly
-        playVoiceRecording();
-      }
-    },
+    prepareMidnightAudioSequence,
+    startMidnightAudioSequence,
 
     // 3. Status getter
     isPlaying: () => playing,

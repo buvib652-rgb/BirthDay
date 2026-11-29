@@ -111,6 +111,7 @@ const websiteSettingsSchema = new mongoose.Schema(
     countdownEnabled:  { type: Boolean, default: true },
     birthdayDate:      { type: String, default: '' },  // 'YYYY-MM-DD'
     birthdayTime:      { type: String, default: '00:00' },
+    birthdayTimezone:  { type: String, default: '' },
     musicEnabled:      { type: Boolean, default: true },
     animationsEnabled: { type: Boolean, default: true },
     petalsEnabled:     { type: Boolean, default: true },

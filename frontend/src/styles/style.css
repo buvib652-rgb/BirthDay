@@ -1815,6 +1815,55 @@ body:hover .cursor { opacity: 1; }
   animation: birthdayFlashAnim 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+/* Soft romantic cue immediately before the scheduled voice message */
+.voice-romance-cue {
+  position: fixed;
+  inset: 0;
+  z-index: 14000;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  animation: voiceCueFade 1s ease-in-out forwards;
+}
+
+.voice-romance-heart {
+  color: #ff6b9d;
+  font-size: clamp(2.5rem, 8vw, 4.5rem);
+  text-shadow: 0 0 18px rgba(255, 107, 157, 0.8), 0 0 48px rgba(196, 30, 90, 0.55);
+  animation: voiceCueBeat 1s ease-in-out both;
+}
+
+.voice-romance-particle {
+  position: absolute;
+  color: rgba(255, 190, 210, 0.8);
+  font-size: 1rem;
+  text-shadow: 0 0 12px rgba(255, 107, 157, 0.7);
+  animation: voiceCueFloat 1s ease-out both;
+}
+
+.voice-romance-particle-one { margin: -5rem 0 0 -3.5rem; }
+.voice-romance-particle-two { margin: 3rem 0 0 4rem; animation-delay: 0.08s; }
+.voice-romance-particle-three { margin: 4rem 0 0 -4rem; animation-delay: 0.16s; }
+
+@keyframes voiceCueFade {
+  0% { opacity: 0; }
+  20%, 75% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes voiceCueBeat {
+  0% { transform: scale(0.65); }
+  35% { transform: scale(1.12); }
+  65% { transform: scale(0.98); }
+  100% { transform: scale(1); }
+}
+
+@keyframes voiceCueFloat {
+  0% { opacity: 0; transform: translateY(12px) scale(0.6); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-28px) scale(1.1); }
+}
+
 @keyframes birthdayFlashAnim {
   0% { opacity: 0; }
   25% { opacity: 1; }

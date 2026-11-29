@@ -169,6 +169,10 @@ export default function SurpriseHome() {
     setMainContentVisible(true);
   }, []);
 
+  const handlePrepareVoiceMessage = useCallback(() => {
+    musicPlayerRef.current?.prepareMidnightAudioSequence?.();
+  }, []);
+
   // Stable ref — onMidnight won't change → CountdownSection won't restart interval
   const handleMidnightTrigger = useCallback(() => {
     // STEP 2: Short elegant birthday flash effect on screen
@@ -271,7 +275,12 @@ export default function SurpriseHome() {
         <>
           <MemoNavbarDots />
           <main id="main-content" style={{ display: 'block', minHeight: '100vh' }}>
-            <CountdownSection onMidnight={handleMidnightTrigger} />
+            <CountdownSection
+              triggerTime={config.birthdayTime || '00:00'}
+              timeZone={config.birthdayTimezone || ''}
+              onPrepare={handlePrepareVoiceMessage}
+              onMidnight={handleMidnightTrigger}
+            />
             <OurStorySection  events={timelineEvents} />
             <GallerySection
               photos={galleryPhotos}

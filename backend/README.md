@@ -273,6 +273,7 @@ Body: images[] (up to 10 files), caption (optional)
   "countdownEnabled": true,
   "birthdayDate": "2025-12-25",
   "birthdayTime": "00:00",
+  "birthdayTimezone": "Asia/Kolkata",
   "musicEnabled": true,
   "animationsEnabled": true,
   "petalsEnabled": true,

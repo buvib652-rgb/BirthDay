@@ -167,7 +167,7 @@ exports.updateSettings = async (req, res, next) => {
   try {
     const allowed = [
       'theme', 'primaryColor', 'secondaryColor',
-      'countdownEnabled', 'birthdayDate', 'birthdayTime',
+      'countdownEnabled', 'birthdayDate', 'birthdayTime', 'birthdayTimezone',
       'musicEnabled', 'animationsEnabled', 'petalsEnabled',
       'fireworksEnabled', 'hername', 'loveStartDate',
     ];

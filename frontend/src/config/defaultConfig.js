@@ -2,6 +2,8 @@ export const defaultConfig = {
   hername: 'My Love',
   loveStartDate: '2023-01-15',
   birthdayDate: new Date().toISOString().slice(0, 10),
+  birthdayTime: '00:00',
+  birthdayTimezone: '',
   loveReasons: [
     { icon: 'smile', text: 'Your smile lights up every room you walk into' },
     { icon: 'strength', text: 'Your strength and courage inspire me every single day' },
