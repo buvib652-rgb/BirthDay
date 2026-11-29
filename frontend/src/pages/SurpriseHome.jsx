@@ -112,7 +112,10 @@ export default function SurpriseHome() {
           setConfig((prev) => {
             const mergedEvents = (prev.timelineEvents || defaultConfig.timelineEvents).map((defaultEv) => {
               const matchedDb = dbEvents.find(
-                (d) => d.title?.toLowerCase().trim() === defaultEv.title?.toLowerCase().trim()
+                (d) => (
+                  d.title?.toLowerCase().trim() === defaultEv.title?.toLowerCase().trim()
+                  || (defaultEv.title === 'First Text' && d.title?.toLowerCase().trim() === 'first fight')
+                )
               );
               if (!matchedDb) return defaultEv;
               return {

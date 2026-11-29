@@ -24,7 +24,7 @@ export const defaultConfig = {
     { emoji: 'call', date: 'Growing closer', title: 'First Call', desc: 'We talked for hours and I never wanted to hang up.' },
     { emoji: 'flower', date: 'A beautiful day', title: 'First Meet', desc: 'Seeing you in person for the first time — you were even more beautiful.' },
     { emoji: 'selfie', date: 'A precious moment', title: 'First Selfie', desc: 'That photo still makes me smile every time I look at it.' },
-    { emoji: 'rain', date: 'A tough moment', title: 'First Fight', desc: 'Even through the storm, we came back stronger. That is when I knew.' },
+    { emoji: 'rain', date: 'A tough moment', title: 'First Text', desc: 'Even through the storm, we came back stronger. That is when I knew.' },
     { emoji: 'gift', date: 'A celebration', title: 'First Gift', desc: 'Watching your eyes light up was the best gift I could have received.' },
     { emoji: 'star', date: 'Unforgettable', title: 'Favourite Memory', desc: 'The moment I knew I never wanted to be anywhere else but with you.' },
     { emoji: 'cake', date: 'Today', title: 'Your Birthday', desc: 'Another year around the sun, and I love you more than ever. Happy Birthday!' },
