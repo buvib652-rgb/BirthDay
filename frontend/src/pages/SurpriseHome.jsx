@@ -122,7 +122,7 @@ export default function SurpriseHome() {
               return {
                 ...defaultEv,
                 _id: matchedDb._id,
-                title: matchedDb.title || defaultEv.title,
+                title: defaultEv.title,
                 desc: (matchedDb.description || matchedDb.desc) ? (matchedDb.description || matchedDb.desc) : defaultEv.desc,
                 date: matchedDb.date || defaultEv.date,
                 imageUrl: (matchedDb.imageUrl && matchedDb.imageUrl !== 'null' && matchedDb.imageUrl !== 'undefined' && String(matchedDb.imageUrl).trim() !== '')
