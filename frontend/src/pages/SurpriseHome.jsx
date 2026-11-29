@@ -114,7 +114,7 @@ export default function SurpriseHome() {
               const matchedDb = dbEvents.find(
                 (d) => (
                   d.title?.toLowerCase().trim() === defaultEv.title?.toLowerCase().trim()
-                  || (defaultEv.title === 'First Text' && d.title?.toLowerCase().trim() === 'first fight')
+                  || (defaultEv.title === 'First Date' && ['first fight', 'first text'].includes(d.title?.toLowerCase().trim()))
                 )
               );
               if (!matchedDb) return defaultEv;

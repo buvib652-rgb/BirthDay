@@ -30,7 +30,7 @@ const TARGET_MEMORIES = [
   { key: 'firstCall', title: 'First Call', date: 'Growing closer', emoji: 'call', defaultDesc: 'We talked for hours and I never wanted to hang up.' },
   { key: 'firstMeet', title: 'First Meet', date: 'A beautiful day', emoji: 'flower', defaultDesc: 'Seeing you in person for the first time — you were even more beautiful.' },
   { key: 'firstSelfie', title: 'First Selfie', date: 'A precious moment', emoji: 'selfie', defaultDesc: 'That photo still makes me smile every time I look at it.' },
-  { key: 'firstFight', title: 'First Text', date: 'A tough moment', emoji: 'rain', defaultDesc: 'Even through the storm, we came back stronger. That is when I knew.' },
+  { key: 'firstDate', title: 'First Date', date: 'A tough moment', emoji: 'rain', defaultDesc: 'Even through the storm, we came back stronger. That is when I knew.' },
   { key: 'firstGift', title: 'First Gift', date: 'A celebration', emoji: 'gift', defaultDesc: 'Watching your eyes light up was the best gift I could have received.' },
   { key: 'favouriteMemory', title: 'Favourite Memory', date: 'Unforgettable', emoji: 'star', defaultDesc: 'The moment I knew I never wanted to be anywhere else but with you.' },
 ];
@@ -135,7 +135,7 @@ export default function AdminDashboard() {
         const found = Array.isArray(events)
           ? events.find((e) => (
             e.title?.toLowerCase().trim() === m.title.toLowerCase().trim()
-            || (m.key === 'firstFight' && e.title?.toLowerCase().trim() === 'first fight')
+            || (m.key === 'firstDate' && ['first fight', 'first text'].includes(e.title?.toLowerCase().trim()))
           ))
           : null;
 
