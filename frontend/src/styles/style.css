@@ -815,68 +815,53 @@ body:hover .cursor { opacity: 1; }
   background: radial-gradient(ellipse at 30% 70%, #0a1520 0%, #050a10 50%, #000000 100%);
 }
 
-.gallery-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 18px;
-  max-width: 1200px;
-  width: 100%;
+.gallery-slideshow {
+  width: min(100%, 980px);
+  margin: 0 auto;
 }
 
-.gallery-item {
+.gallery-slide {
   position: relative;
-  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: min(65vh, 640px);
+  min-height: 280px;
+  padding: 0;
   overflow: hidden;
-  aspect-ratio: 1;
   cursor: pointer;
-  border: 1px solid rgba(255,255,255,0.1);
-  box-shadow: 0 10px 30px rgba(0,0,0,0.4);
-  transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  border: 1px solid rgba(255,255,255,0.14);
+  border-radius: 20px;
+  box-shadow: 0 18px 55px rgba(0,0,0,0.45), 0 0 35px rgba(196,30,90,0.12);
   background: rgba(255,255,255,0.05);
-  will-change: transform;
+  animation: galleryFadeIn 0.9s ease both;
 }
 
-.gallery-item::before {
+.gallery-slide img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  animation: galleryGentleZoom 3s ease-out both;
+}
+
+.gallery-slide::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(135deg, rgba(196,30,90,0.3), rgba(106,13,173,0.3));
-  opacity: 0;
-  transition: opacity 0.4s;
-  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(to top, rgba(0,0,0,0.26), transparent 35%);
 }
 
-.gallery-item:hover::before { opacity: 1; }
-.gallery-item:hover { transform: scale(1.05); box-shadow: 0 20px 60px rgba(0,0,0,0.6), var(--glow-pink); }
-
-.gallery-item img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  transition: transform 0.5s ease;
-}
-
-.gallery-item:hover img { transform: scale(1.1); }
-
-.gallery-item-overlay {
+.gallery-slide-expand {
   position: absolute;
-  inset: 0;
-  background: linear-gradient(to top, rgba(0,0,0,0.7) 0%, transparent 60%);
-  display: flex;
-  align-items: flex-end;
-  padding: 15px;
-  opacity: 0;
-  transition: opacity 0.4s;
-  z-index: 2;
-}
-
-.gallery-item:hover .gallery-item-overlay { opacity: 1; }
-
-.gallery-item-icon {
+  right: 18px;
+  bottom: 18px;
+  z-index: 1;
   color: white;
-  font-size: 1.5rem;
-  filter: drop-shadow(0 0 10px rgba(255,255,255,0.5));
+  font-size: 1.2rem;
+  filter: drop-shadow(0 0 8px rgba(0,0,0,0.8));
 }
 
 .gallery-placeholder {
@@ -894,16 +879,49 @@ body:hover .cursor { opacity: 1; }
   text-align: center;
 }
 
-@media (max-width: 900px) {
-  .gallery-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
+.gallery-placeholder-hint {
+  font-size: 0.7rem;
+  opacity: 0.6;
+  margin-top: 4px;
+}
+
+.gallery-slide-caption {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 4px 0;
+  color: var(--white-60);
+  font-family: var(--font-elegant);
+  font-size: 0.9rem;
+  font-style: italic;
 }
 
 @media (max-width: 580px) {
-  .gallery-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
+  .gallery-slide {
+    height: min(58vh, 500px);
+    min-height: 240px;
+    border-radius: 15px;
+  }
+
+  .gallery-slide-caption {
+    font-size: 0.82rem;
+  }
+}
+
+@keyframes galleryFadeIn {
+  from { opacity: 0.35; }
+  to { opacity: 1; }
+}
+
+@keyframes galleryGentleZoom {
+  from { transform: scale(1.035); }
+  to { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gallery-slide,
+  .gallery-slide img {
+    animation: none;
   }
 }
 
@@ -2389,19 +2407,6 @@ body:hover .cursor { opacity: 1; }
   opacity: 1 !important;
   transform: translate(0, 0) scale(1) !important;
 }
-
-/* ============================================
-   GALLERY SECTION HOVER â€” ensure section overflow
-   does not clip gallery scale transforms
-============================================ */
-#photo-gallery {
-  overflow: visible;
-}
-
-#photo-gallery .gallery-grid {
-  overflow: visible;
-}
-
 
 /* ============================================
    REAL LETTER — FULL-SCREEN HANDWRITTEN LETTER

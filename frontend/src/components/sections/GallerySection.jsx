@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { getFullImageUrl } from '../../services/api';
 import DynamicIcon from '../icons/DynamicIcon';
 import SparkleIcon from '../icons/SparkleIcon';
@@ -30,18 +30,38 @@ const PLACEHOLDER_GRADIENTS = [
 const PLACEHOLDER_ICONS = ['hearts', 'rose', 'heart', 'hearts', 'rose', 'sparkle', 'heart', 'sparkle', 'rose'];
 
 export default function GallerySection({ photos = [], placeholderCount = 9, onSelectImage }) {
-  // Merge uploaded database photos with default placeholder cards
-  const totalCount = Math.max(placeholderCount, photos.length);
-  const galleryItems = Array.from({ length: totalCount }, (_, i) => {
-    if (photos[i]) {
-      const rawSrc = photos[i].imageUrl || photos[i].url || photos[i].src || '';
-      return {
-        src: getFullImageUrl(rawSrc),
-        caption: photos[i].caption || DEFAULT_GALLERY_PHOTOS[i]?.caption || `Memory #${i + 1}`,
-      };
-    }
-    return DEFAULT_GALLERY_PHOTOS[i] || { src: '', caption: `Memory #${i + 1}` };
-  });
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  // Merge uploaded database photos with default placeholder slides
+  const galleryItems = useMemo(() => {
+    const totalCount = Math.max(1, placeholderCount, photos.length);
+    return Array.from({ length: totalCount }, (_, i) => {
+      if (photos[i]) {
+        const rawSrc = photos[i].imageUrl || photos[i].url || photos[i].src || '';
+        return {
+          src: getFullImageUrl(rawSrc),
+          caption: photos[i].caption || DEFAULT_GALLERY_PHOTOS[i]?.caption || `Memory #${i + 1}`,
+        };
+      }
+      return DEFAULT_GALLERY_PHOTOS[i] || { src: '', caption: `Memory #${i + 1}` };
+    });
+  }, [photos, placeholderCount]);
+
+  useEffect(() => {
+    if (galleryItems.length < 2) return undefined;
+
+    const timerId = window.setInterval(() => {
+      setActiveIndex((index) => (index + 1) % galleryItems.length);
+    }, 3000);
+
+    return () => window.clearInterval(timerId);
+  }, [galleryItems.length]);
+
+  const currentIndex = activeIndex % galleryItems.length;
+  const photo = galleryItems[currentIndex];
+  const hasRealPhoto = photo.src.length > 0;
+  const gradient = PLACEHOLDER_GRADIENTS[currentIndex % PLACEHOLDER_GRADIENTS.length];
+  const icon = PLACEHOLDER_ICONS[currentIndex % PLACEHOLDER_ICONS.length];
 
   return (
     <section id="photo-gallery" className="section" data-section="gallery" aria-label="Photo Gallery">
@@ -49,42 +69,34 @@ export default function GallerySection({ photos = [], placeholderCount = 9, onSe
       <div className="section-divider" data-aos="fade-up" data-aos-delay="100"></div>
       <p className="section-subtitle" data-aos="fade-up" data-aos-delay="150">Moments frozen in time, forever in my heart <SparkleIcon size="1em" /></p>
 
-      <div className="gallery-grid" id="gallery-grid" data-aos="fade-up" data-aos-delay="200">
-        {galleryItems.map((photo, i) => {
-          const imgSrc = photo.src;
-          const hasRealPhoto = imgSrc && imgSrc.length > 0;
-          const grad = PLACEHOLDER_GRADIENTS[i % PLACEHOLDER_GRADIENTS.length];
-          const icon = PLACEHOLDER_ICONS[i % PLACEHOLDER_ICONS.length];
-
-          return (
-            <div
-              key={i}
-              className="gallery-item"
-              style={{ background: hasRealPhoto ? 'rgba(255,255,255,0.05)' : grad }}
-              onClick={() => onSelectImage && onSelectImage(imgSrc || `/assets/images/gallery/photo${i + 1}.jpg`)}
-            >
-              {hasRealPhoto ? (
-                <>
-                  <img src={imgSrc} alt={photo.caption} crossOrigin="anonymous" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                  <div className="gallery-item-overlay">
-                    <span className="gallery-item-icon"><i className="fas fa-expand"></i></span>
-                    <span style={{ fontFamily: 'var(--font-elegant)', fontStyle: 'italic', fontSize: '0.85rem', color: 'white', marginLeft: '8px' }}>
-                      {photo.caption}
-                    </span>
-                  </div>
-                </>
-              ) : (
-                <div className="gallery-placeholder">
-                  <DynamicIcon name={icon} size="2.5rem" />
-                  <span>{photo.caption}</span>
-                  <span style={{ fontSize: '0.7rem', opacity: 0.5, marginTop: '4px', textAlign: 'center' }}>
-                    Add photo in Admin Dashboard
-                  </span>
-                </div>
-              )}
+      <div className="gallery-slideshow" data-aos="fade-up" data-aos-delay="200">
+        <button
+          key={currentIndex}
+          type="button"
+          className="gallery-slide"
+          style={{ background: hasRealPhoto ? 'rgba(255,255,255,0.05)' : gradient }}
+          onClick={() => onSelectImage?.(photo.src || `/assets/images/gallery/photo${currentIndex + 1}.jpg`)}
+          aria-label={`Open ${photo.caption}`}
+        >
+          {hasRealPhoto ? (
+            <img src={photo.src} alt={photo.caption} crossOrigin="anonymous" decoding="async" />
+          ) : (
+            <div className="gallery-placeholder">
+              <DynamicIcon name={icon} size="2.5rem" />
+              <span>{photo.caption}</span>
+              <span className="gallery-placeholder-hint">Add photo in Admin Dashboard</span>
             </div>
-          );
-        })}
+          )}
+          {hasRealPhoto && (
+            <span className="gallery-slide-expand" aria-hidden="true">
+              <i className="fas fa-expand"></i>
+            </span>
+          )}
+        </button>
+        <div className="gallery-slide-caption" aria-live="off">
+          <span>{photo.caption}</span>
+          <span>{currentIndex + 1} / {galleryItems.length}</span>
+        </div>
       </div>
     </section>
   );
