@@ -31,7 +31,6 @@ const PLACEHOLDER_ICONS = ['hearts', 'rose', 'heart', 'hearts', 'rose', 'sparkle
 
 export default function GallerySection({ photos = [], placeholderCount = 9, onSelectImage }) {
   const [activeIndex, setActiveIndex] = useState(0);
-  const [portraitPhotoSrc, setPortraitPhotoSrc] = useState('');
 
   // Merge uploaded database photos with default placeholder slides
   const galleryItems = useMemo(() => {
@@ -63,7 +62,6 @@ export default function GallerySection({ photos = [], placeholderCount = 9, onSe
   const hasRealPhoto = photo.src.length > 0;
   const gradient = PLACEHOLDER_GRADIENTS[currentIndex % PLACEHOLDER_GRADIENTS.length];
   const icon = PLACEHOLDER_ICONS[currentIndex % PLACEHOLDER_ICONS.length];
-  const isPortrait = portraitPhotoSrc === photo.src;
 
   return (
     <section id="photo-gallery" className="section" data-section="gallery" aria-label="Photo Gallery">
@@ -82,27 +80,21 @@ export default function GallerySection({ photos = [], placeholderCount = 9, onSe
         >
           {hasRealPhoto ? (
             <>
-              {isPortrait && (
-                <img
-                  className="gallery-slide-backdrop"
-                  src={photo.src}
-                  alt=""
-                  aria-hidden="true"
-                  crossOrigin="anonymous"
-                  decoding="async"
-                />
-              )}
+              <img
+                className="gallery-slide-backdrop"
+                src={photo.src}
+                alt=""
+                aria-hidden="true"
+                crossOrigin="anonymous"
+                decoding="async"
+              />
               <img
                 key={photo.src}
-                className={`gallery-slide-image${isPortrait ? ' gallery-slide-image--portrait' : ''}`}
+                className="gallery-slide-image"
                 src={photo.src}
                 alt={photo.caption}
                 crossOrigin="anonymous"
                 decoding="async"
-                onLoad={(event) => {
-                  const { naturalWidth, naturalHeight } = event.currentTarget;
-                  setPortraitPhotoSrc(naturalWidth < naturalHeight ? photo.src : '');
-                }}
               />
             </>
           ) : (

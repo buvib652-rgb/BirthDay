@@ -826,8 +826,7 @@ body:hover .cursor { opacity: 1; }
   align-items: center;
   justify-content: center;
   width: 100%;
-  height: min(65vh, 640px);
-  min-height: 280px;
+  height: clamp(260px, 56vh, 560px);
   padding: 0;
   overflow: hidden;
   cursor: pointer;
@@ -848,16 +847,16 @@ body:hover .cursor { opacity: 1; }
   object-position: center;
 }
 
-.gallery-slide-image {
+.gallery-slide img.gallery-slide-image {
   z-index: 1;
+  object-fit: contain;
+  object-position: center;
   animation: galleryGentleZoom 3s ease-out both;
 }
 
-.gallery-slide-image--portrait {
-  object-fit: contain;
-}
-
 .gallery-slide-backdrop {
+  object-fit: cover;
+  object-position: center;
   filter: blur(24px) brightness(0.9);
   transform: scale(1.08);
 }
@@ -914,8 +913,7 @@ body:hover .cursor { opacity: 1; }
 
 @media (max-width: 580px) {
   .gallery-slide {
-    height: min(58vh, 500px);
-    min-height: 240px;
+    height: clamp(240px, 52vh, 460px);
     border-radius: 15px;
   }
 
