@@ -33,6 +33,7 @@ const TARGET_MEMORIES = [
   { key: 'firstDate', title: 'First Date', date: 'A tough moment', emoji: 'rain', defaultDesc: 'Even through the storm, we came back stronger. That is when I knew.' },
   { key: 'firstGift', title: 'First Gift', date: 'A celebration', emoji: 'gift', defaultDesc: 'Watching your eyes light up was the best gift I could have received.' },
   { key: 'favouriteMemory', title: 'Favourite Memory', date: 'Unforgettable', emoji: 'star', defaultDesc: 'The moment I knew I never wanted to be anywhere else but with you.' },
+  { key: 'yourBirthday', title: 'Your Birthday', date: 'Today', emoji: 'cake', defaultDesc: 'Another year around the sun, and I love you more than ever. Happy Birthday!' },
 ];
 
 
@@ -891,7 +892,7 @@ export default function AdminDashboard() {
                   <i className="fas fa-book-open mr-2"></i>Timeline Memories (Our Story)
                 </h2>
                 <p className="text-xs text-gray-400">
-                  Customize the text and photo for each of the 8 core memories. Uploading a photo is optional.
+                  Customize the text and photo for each of the 9 core memories. Uploading a photo is optional.
                 </p>
               </div>
             </div>
